@@ -3,7 +3,7 @@ name: Refresh homepage
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/refresh-home.yml']
+    paths: ['.github/workflows/refresh-home.yml', 'scripts/refresh_home.py']
   schedule:
     - cron: '47 * * * *'
   workflow_dispatch:
@@ -22,19 +22,8 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Fetch current homepage
-        run: |
-          python - <<'PY'
-          import urllib.request
-          from pathlib import Path
-          url = 'https://proimmunesystem.github.io/Immune-System/'
-          request = urllib.request.Request(url, headers={'User-Agent': 'ImmuneNews-Homepage-Sync/1.0'})
-          with urllib.request.urlopen(request, timeout=45) as response:
-              body = response.read().decode('utf-8')
-          if 'naver-site-verification' not in body or 'class="home-grid"' not in body or '/Immune-System/' not in body:
-              raise SystemExit('Unexpected homepage content; refusing to deploy')
-          Path('index.html').write_text(body, encoding='utf-8')
-          PY
+      - name: Fetch current homepage and apply root site identity
+        run: python scripts/refresh_home.py
       - name: Save updated homepage
         run: |
           git add index.html
@@ -48,7 +37,7 @@ jobs:
       - name: Prepare site files
         run: |
           mkdir -p _publish
-          cp index.html robots.txt _publish/
+          cp index.html robots.txt favicon.ico _publish/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _publish
